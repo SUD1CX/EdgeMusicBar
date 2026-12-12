@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "EdgeMusicBar Bridge",
+  "version": "1.1.0",
+  "description": "Connects Spotify, YouTube Music, and Apple Music PWAs to the EdgeMusicBar desktop widget.",
+  "permissions": ["tabs", "scripting"],
+  "host_permissions": [
+    "https://open.spotify.com/*",
+    "https://music.youtube.com/*",
+    "https://music.apple.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://open.spotify.com/*",
+        "https://music.youtube.com/*",
+        "https://music.apple.com/*"
+      ],
+      "js": ["page_bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://open.spotify.com/*",
+        "https://music.youtube.com/*",
+        "https://music.apple.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

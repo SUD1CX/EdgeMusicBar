@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeMusicBar — Interactive GIF Showcase</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    min-height: 100vh;
+    background: #111217;
+    color: #f2f2f5;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    gap: 14px;
+  }
+
+  /* Controls OUTSIDE the recording frame */
+  .toolbar {
+    width: 860px;
+    max-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    background: #1a1c24;
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+  }
+  .tb-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tb-label {
+    color: rgba(255,255,255,0.55);
+    margin-right: 4px;
+    font-weight: 500;
+  }
+  .seg {
+    display: inline-flex;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .seg button, .tb-btn {
+    background: transparent;
+    color: rgba(255,255,255,0.75);
+    border: 0;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .seg button:hover, .tb-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .seg button.active { background: rgba(255,255,255,0.18); color: #fff; font-weight: 600; }
+  .tb-btn {
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+  }
+  .tb-btn.active { border-color: #1DB954; color: #1DB954; }
+  .tb-spacer { flex: 1; }
+
+  /* Simulated Windows 11 Screen Frame (Crop THIS box for your GIF) */
+  .screen {
+    position: relative;
+    width: 860px;
+    max-width: 100%;
+    height: 490px;
+    border-radius: 14px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 18% 25%, rgba(86, 62, 185, 0.55), transparent 46%),
+      radial-gradient(circle at 82% 20%, rgba(22, 160, 120, 0.45), transparent 45%),
+      radial-gradient(circle at 72% 82%, rgba(40, 118, 220, 0.50), transparent 48%),
+      radial-gradient(circle at 25% 85%, rgba(210, 82, 55, 0.42), transparent 44%),
+      linear-gradient(135deg, #0b1022 0%, #101730 55%, #0a0f1f 100%);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  }
+
+  /* Desktop shortcut icons so Glass 0% vs 100% haze shows clearly */
+  .desktop-icons {
+    position: absolute;
+    left: 22px;
+    top: 26px;
+    display: grid;
+    grid-template-columns: 64px 64px;
+    gap: 18px 14px;
+    pointer-events: none;
+  }
+  .d-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.9);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  }
+  .d-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+
+  /* Fake open PWA/Browser window in background */
+  .bg-window {
+    position: absolute;
+    left: 195px;
+    top: 46px;
+    width: 590px;
+    height: 360px;
+    border-radius: 12px;
+    background: rgba(18, 19, 24, 0.92);
+    border: 1px solid rgba(255,255,255,0.11);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .bg-titlebar {
+    height: 34px;
+    background: #1a1b22;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    justify-content: space-between;
+    font-size: 12px;
+    color: rgba(255,255,255,0.75);
+  }
+  .bg-dots { display: flex; gap: 8px; color: rgba(255,255,255,0.5); font-size: 13px; }
+  .bg-body {
+    padding: 18px 22px;
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    gap: 20px;
+  }
+  .bg-cover {
+    width: 190px;
+    height: 190px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2b2d3c, #181a24);
+    border: 1px solid rgba(255,255,255,0.08);
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .bg-cover::after {
+    content: "";
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--bg-accent, #1DB954) 0%, transparent 70%);
+    opacity: 0.45;
+  }
+  .bg-queue { display: flex; flex-direction: column; gap: 10px; }
+  .bg-q-head { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.55); letter-spacing: .5px; text-transform: uppercase; }
+  .bg-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.03);
+  }
+  .bg-row.cur { background: rgba(255,255,255,0.09); }
+  .bg-row-sq { width: 28px; height: 28px; border-radius: 5px; background: rgba(255,255,255,0.12); flex-shrink: 0; }
+  .bg-row-txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .bg-line { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.22); }
+  .bg-line.sm { width: 55%; height: 6px; background: rgba(255,255,255,0.1); }
+
+  /* Fake Windows Taskbar at bottom */
+  .win-taskbar {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 36px;
+    background: rgba(14, 16, 24, 0.78);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .tb-ico { width: 20px; height: 20px; border-radius: 5px; background: rgba(255,255,255,0.16); }
+  .tb-ico.win { background: #3898ff; }
+
+  /* ================= THE WIDGET ================= */
+  .widget {
+    --ac: #1DB954;
+    position: absolute;
+    z-index: 30;
+    width: 114px;
+    height: 16px;
+    border-radius: 8px;
+    background: rgba(10, 10, 12, 0.96);
+    border: 1px solid rgba(255,255,255,0.20);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.48);
+    overflow: hidden;
+    transition:
+      width .20s cubic-bezier(0.22, 1, 0.36, 1),
+      height .20s cubic-bezier(0.22, 1, 0.36, 1),
+      left .20s cubic-bezier(0.22, 1, 0.36, 1),
+      top .20s cubic-bezier(0.22, 1, 0.36, 1),
+      background .18s ease,
+      border-color .18s ease;
+  }
+  .widget.dragging { transition: none !important; }
+  .widget.vertical:not(.open) { width: 16px; height: 114px; }
+  .widget.open { width: 252px; height: 228px; }
+
+  /* 3 Theme Modes matching C# app */
+  .widget.mode-0 {
+    background: rgba(10, 10, 12, 0.96);
+    border-color: rgba(255,255,255,0.19);
+    backdrop-filter: none;
+  }
+  .widget.mode-1 {
+    background: rgba(16, 20, 32, 0.24);
+    border-color: rgba(255,255,255,0.52);
+    backdrop-filter: none;
+  }
+  .widget.mode-2 {
+    background: rgba(18, 20, 30, 0.48);
+    border-color: rgba(255,255,255,0.45);
+    backdrop-filter: blur(22px) saturate(1.45);
+    -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  }
+
+  /* Idle Bezel Handle */
+  .idle-view {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    opacity: 1;
+    transition: opacity .12s ease;
+  }
+  .widget.open .idle-view { opacity: 0; pointer-events: none; }
+  .idle-pill {
+    width: 48px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.78);
+    transition: background .2s ease, width .15s, height .15s;
+  }
+  .idle-pill.playing { background: var(--ac); }
+  .widget.vertical .idle-pill { width: 4px; height: 48px; }
+
+  /* Expanded Card */
+  .expanded-view {
+    position: absolute;
+    left: 0; top: 0;
+    width: 252px;
+    height: 228px;
+    padding: 12px 14px 8px;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .14s ease;
+  }
+  .widget.open .expanded-view {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity .18s ease .05s;
+  }
+
+  .hdr {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: grab;
+  }
+  .hdr-icon { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; color: var(--ac); }
+  .hdr-text { flex: 1; min-width: 0; }
+  .title-clip {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    height: 20px;
+  }
+  .title-span {
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 20px;
+  }
+  .title-span.marquee {
+    animation: marquee var(--mq-dur, 7s) linear infinite;
+  }
+  @keyframes marquee {
+    0%, 18% { transform: translateX(0); }
+    62%, 82% { transform: translateX(var(--mq-dist, -60px)); }
+    100% { transform: translateX(0); }
+  }
+  .artist {
+    font-size: 12px;
+    color: rgba(255,255,255,0.65);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    transition: background .12s, border-color .12s, opacity .15s;
+  }
+  .icon-btn.sm { width: 26px; height: 26px; border-radius: 13px; }
+  .icon-btn:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.22); }
+  .icon-btn.on { color: var(--ac); }
+  .icon-btn.dim { opacity: 0.38; }
+  .icon-btn.cur { border-color: var(--ac); }
+
+  .play-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
+    border: 1px solid #fff;
+    background: #fff;
+    color: #0a0a0c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: opacity .12s, background .18s, color .18s;
+  }
+  .play-btn:hover { opacity: 0.9; }
+  .widget:not(.mode-0) .play-btn {
+    background: rgba(255,255,255,0.28);
+    border-color: rgba(255,255,255,0.52);
+    color: #fff;
+  }
+
+  .seek-hit {
+    height: 16px;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+  .bar-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.20);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 2px;
+    background: var(--ac);
+  }
+  .times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 4px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 2px 0 4px;
+  }
+
+  .badge-1 {
+    position: absolute;
+    font-size: 8.5px;
+    font-weight: 700;
+    color: var(--ac);
+    pointer-events: none;
+    line-height: 1;
+  }
+  .badge-smart {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    font-size: 7.5px;
+    font-weight: 700;
+    color: var(--ac);
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 2px 0 4px;
+  }
+  .vol-hit {
+    flex: 1;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2px;
+  }
+  .app-btns { display: flex; gap: 6px; }
+
+  .drag-foot {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    cursor: grab;
+    padding-top: 4px;
+  }
+  .foot-bar {
+    width: 52px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.8);
+  }
+  .hint {
+    font-size: 12px;
+    color: rgba(255,255,255,0.45);
+  }
+</style>
+</head>
+<body>
+
+  <!-- External Controls (Keep outside crop area when recording GIFs) -->
+  <div class="toolbar">
+    <div class="tb-group">
+      <span class="tb-label">Mode:</span>
+      <div class="seg" id="tb-mode">
+        <button data-m="0" class="active">Dark</button>
+        <button data-m="1">Glass 0%</button>
+        <button data-m="2">Glass 100%</button>
+      </div>
+    </div>
+    <div class="tb-group">
+      <span class="tb-label">Dock:</span>
+      <div class="seg" id="tb-edge">
+        <button data-e="top" class="active">Top</button>
+        <button data-e="bottom">Bottom</button>
+        <button data-e="left">Left</button>
+        <button data-e="right">Right</button>
+      </div>
+    </div>
+    <button class="tb-btn" id="tb-pin">Pin: Off</button>
+    <div class="tb-spacer"></div>
+    <button class="tb-btn" id="tb-reset-apple">Reset Apple PWA (Closed)</button>
+  </div>
+
+  <!-- Simulated Windows Screen Frame -->
+  <div class="screen" id="screen">
+    <div class="desktop-icons">
+      <div class="d-icon"><div class="d-box" style="background:#2b7de9">💻</div><span>This PC</span></div>
+      <div class="d-icon"><div class="d-box" style="background:#1DB954">🎧</div><span>Spotify</span></div>
+      <div class="d-icon"><div class="d-box" style="background:#FF4B4B">▶</div><span>YT Music</span></div>
+      <div class="d-icon"><div class="d-box" style="background:#FA4A63">🍎</div><span>Apple Music</span></div>
+    </div>
+
+    <div class="bg-window" id="bg-win">
+      <div class="bg-titlebar">
+        <span id="bg-win-title">YouTube Music — PWA</span>
+        <span class="bg-dots">— &nbsp; ▢ &nbsp; ×</span>
+      </div>
+      <div class="bg-body">
+        <div class="bg-cover"></div>
+        <div class="bg-queue">
+          <div class="bg-q-head">Up Next</div>
+          <div class="bg-row cur"><div class="bg-row-sq"></div><div class="bg-row-txt"><div class="bg-line"></div><div class="bg-line sm"></div></div></div>
+          <div class="bg-row"><div class="bg-row-sq"></div><div class="bg-row-txt"><div class="bg-line" style="width:78%"></div><div class="bg-line sm"></div></div></div>
+          <div class="bg-row"><div class="bg-row-sq"></div><div class="bg-row-txt"><div class="bg-line" style="width:66%"></div><div class="bg-line sm"></div></div></div>
+          <div class="bg-row"><div class="bg-row-sq"></div><div class="bg-row-txt"><div class="bg-line" style="width:84%"></div><div class="bg-line sm"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="win-taskbar">
+      <div class="tb-ico win"></div>
+      <div class="tb-ico"></div>
+      <div class="tb-ico"></div>
+      <div class="tb-ico"></div>
+    </div>
+
+    <!-- EdgeMusicBar Widget -->
+    <div class="widget mode-0" id="widget">
+      <div class="idle-view" id="idle-view">
+        <div class="idle-pill playing" id="idle-pill"></div>
+      </div>
+
+      <div class="expanded-view" id="expanded-view">
+        <!-- Row 0: Header -->
+        <div class="hdr" id="drag-hdr">
+          <svg class="hdr-icon" id="hdr-icon" viewBox="0 0 24 24"></svg>
+          <div class="hdr-text">
+            <div class="title-clip" id="title-clip">
+              <span class="title-span" id="title-text">Return To Dreamland 4</span>
+            </div>
+            <div class="artist" id="artist-text">Hrutka</div>
+          </div>
+          <button class="icon-btn sm" id="btn-cycle" title="Next open PWA">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="icon-btn sm" id="btn-pin" title="Pin open">
+            <svg width="14" height="14" viewBox="0 0 16 16"><path id="pin-svg" d="M6 2h4v4l2 2v1.5H8.6V14h-1.2V9.5H4V8l2-2V2z" stroke="currentColor" stroke-width="1.2" fill="transparent"/></svg>
+          </button>
+        </div>
+
+        <!-- Row 1: Seek -->
+        <div class="seek-hit" id="seek-hit">
+          <div class="bar-track"><div class="bar-fill" id="seek-fill"></div></div>
+        </div>
+
+        <!-- Row 2: Times -->
+        <div class="times"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
+
+        <!-- Row 3: Shuffle | Prev | Play/Pause | Next | Repeat -->
+        <div class="controls">
+          <button class="icon-btn" id="btn-shuffle" title="Shuffle">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M1 4h4l6 8h4m-2-2l2 2-2 2M1 12h4l2-2.5M9 6.5L11 4h4m-2-2l2 2-2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="badge-smart" id="badge-smart" style="display:none">✦</span>
+          </button>
+          <button class="icon-btn" id="btn-prev" title="Previous">
+            <svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 3v10M13 3L5 8l8 5V3z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="play-btn" id="btn-play" title="Play / Pause">
+            <svg width="16" height="16" viewBox="0 0 16 16" id="play-svg"><path d="M4 2h3v12H4zM10 2h3v12h-3z" fill="currentColor"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-next" title="Next">
+            <svg width="16" height="16" viewBox="0 0 16 16"><path d="M14 3v10M3 3l8 5-8 5V3z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-repeat" title="Repeat">
+            <svg width="18" height="16" viewBox="0 0 18 16" fill="none">
+              <path d="M2 6a4 4 0 014-4h8m-2-2l2 2-2 2M16 10a4 4 0 01-4 4H4m2-2l-2 2 2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="badge-1" id="badge-one" style="display:none">1</span>
+          </button>
+        </div>
+
+        <!-- Row 4: Volume -->
+        <div class="vol-row" id="vol-row">
+          <button class="icon-btn sm" id="btn-mute" title="Mute / Unmute">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" id="vol-svg">
+              <path d="M1 6h3l4-4v12l-4-4H1V6zm10-1c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div class="vol-hit" id="vol-hit">
+            <div class="bar-track"><div class="bar-fill" id="vol-fill"></div></div>
+          </div>
+        </div>
+
+        <!-- Row 5: PWA Icons + Droplet -->
+        <div class="bottom-row">
+          <div class="app-btns">
+            <button class="icon-btn" data-app="spotify" title="Spotify"></button>
+            <button class="icon-btn" data-app="ytmusic" title="YouTube Music"></button>
+            <button class="icon-btn" data-app="apple" title="Apple Music"></button>
+          </div>
+          <button class="icon-btn" id="btn-theme" title="Cycle Dark / Glass 0% / Glass 100%">
+            <svg width="16" height="16" viewBox="0 0 16 16"><path id="drop-path" d="M8 1.5S3 7.2 3 10.5a5 5 0 0010 0C13 7.2 8 1.5 8 1.5z" stroke="currentColor" stroke-width="1.5" fill="transparent"/></svg>
+          </button>
+        </div>
+
+        <!-- Row 6: Drag Handle -->
+        <div class="drag-foot" id="drag-foot">
+          <div class="foot-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">Tip: Hover the top bezel to slide open • Drag the handle or header to any screen edge • Crop the framed box above when recording your GIF</div>
+
+<script>
+const ICONS = {
+  spotify: '<path d="M12 2a10 10 0 100 20 10 10 0 000-20z" fill="currentColor" opacity=".18"/><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-4.5 7.5c3.3-1 6.8-.7 9.4.8m-8.8 2.2c2.7-.8 5.6-.5 7.8.8m-7.2 2c2.2-.6 4.5-.4 6.2.6" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
+  ytmusic: '<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M9.5 8l7 4-7 4V8z" fill="#111"/>',
+  apple: '<path d="M16.3 12.6c0-2.2 1.8-3.3 1.9-3.4-1.1-1.5-2.7-1.7-3.2-1.8-1.4-.1-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .8 1.1 1.7 2.3 2.9 2.3 1.2-.1 1.6-.8 3-.8 1.4 0 1.8.8 3 .8 1.3 0 2-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.7-1-2.7-3.4zM14 5.8c.6-.8 1.1-1.9.9-3-1 0-2.1.6-2.8 1.4-.5.6-1 1.7-.8 2.8 1 .1 2-.5 2.7-1.2z" fill="currentColor"/>'
+};
+
+const TRACKS = {
+  spotify: [
+    { title: "Deutschland — Extended Album Version", artist: "Rammstein", dur: 322 },
+    { title: "Sonne", artist: "Rammstein", dur: 272 }
+  ],
+  ytmusic: [
+    { title: "Return To Dreamland 4 (Remix)", artist: "Hrutka", dur: 94 },
+    { title: "Megalovania (Remix)", artist: "Wisp X", dur: 176 }
+  ],
+  apple: [
+    { title: "Blinding Lights", artist: "The Weeknd", dur: 200 },
+    { title: "Midnight City", artist: "M83", dur: 243 }
+  ]
+};
+
+const apps = {
+  spotify: { open: true, idx: 0, pos: 263, vol: 0.72, preVol: 0.72, playing: false, shuffle: 'on', repeat: 'one', color: '#1DB954', label: 'Spotify — PWA' },
+  ytmusic: { open: true, idx: 0, pos: 14, vol: 0.55, preVol: 0.55, playing: true, shuffle: 'on', repeat: 'all', color: '#FF4B4B', label: 'YouTube Music — PWA' },
+  apple:   { open: false, idx: 0, pos: 0, vol: 0.80, preVol: 0.80, playing: false, shuffle: 'off', repeat: 'off', color: '#FA4A63', label: 'Apple Music — PWA' }
+};
+
+let active = 'ytmusic';
+let mode = 0; // 0=Dark, 1=Glass 0%, 2=Glass 100%
+let edge = 'top'; // top, bottom, left, right
+let edgeRatio = 0.5;
+let pinned = false;
+let hovering = false;
+let dragging = false;
+let openTimer = null, closeTimer = null;
+
+const $ = id => document.getElementById(id);
+const screen = $('screen');
+const widget = $('widget');
+
+document.querySelectorAll('[data-app]').forEach(btn => {
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24">${ICONS[btn.dataset.app]}</svg>`;
+  btn.onclick = () => {
+    const id = btn.dataset.app;
+    apps[id].open = true;
+    active = id;
+    render();
+  };
+});
+
+const fmt = s => {
+  s = Math.max(0, Math.floor(s));
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+};
+
+function positionWidget() {
+  const sw = screen.clientWidth, sh = screen.clientHeight;
+  const open = pinned || hovering;
+  const vert = edge === 'left' || edge === 'right';
+  const w = open ? 252 : (vert ? 16 : 114);
+  const h = open ? 228 : (vert ? 114 : 16);
+
+  if (edge === 'top') {
+    widget.style.left = (edgeRatio * (sw - w)) + 'px';
+    widget.style.top = '0px';
+  } else if (edge === 'bottom') {
+    widget.style.left = (edgeRatio * (sw - w)) + 'px';
+    widget.style.top = (sh - h) + 'px';
+  } else if (edge === 'left') {
+    widget.style.left = '0px';
+    widget.style.top = (edgeRatio * (sh - h)) + 'px';
+  } else {
+    widget.style.left = (sw - w) + 'px';
+    widget.style.top = (edgeRatio * (sh - h)) + 'px';
+  }
+}
+
+function updateMarquee(text) {
+  const el = $('title-text');
+  el.classList.remove('marquee');
+  el.textContent = text;
+  const clipW = $('title-clip').clientWidth || 130;
+  const textW = el.scrollWidth;
+  if (textW > clipW + 2) {
+    const dist = -(textW - clipW + 10);
+    el.style.setProperty('--mq-dist', dist + 'px');
+    el.style.setProperty('--mq-dur', (3.5 + Math.abs(dist) / 25).toFixed(1) + 's');
+    void el.offsetWidth;
+    el.classList.add('marquee');
+  }
+}
+
+let lastTitle = '';
+function render() {
+  const A = apps[active];
+  const T = TRACKS[active][A.idx];
+  const open = pinned || hovering;
+
+  widget.style.setProperty('--ac', A.color);
+  screen.style.setProperty('--bg-accent', A.color);
+  $('bg-win-title').textContent = A.label;
+
+  widget.className = `widget mode-${mode}` +
+    (open ? ' open' : '') +
+    ((edge === 'left' || edge === 'right') ? ' vertical' : '') +
+    (dragging ? ' dragging' : '');
+
+  $('idle-pill').classList.toggle('playing', A.playing);
+  $('hdr-icon').innerHTML = ICONS[active];
+
+  if (T.title !== lastTitle) {
+    lastTitle = T.title;
+    updateMarquee(T.title);
+  }
+  $('artist-text').textContent = T.artist;
+  $('seek-fill').style.width = (A.pos / T.dur * 100) + '%';
+  $('t-cur').textContent = fmt(A.pos);
+  $('t-dur').textContent = fmt(T.dur);
+
+  $('play-svg').innerHTML = A.playing
+    ? '<path d="M4 2h3v12H4zM10 2h3v12h-3z" fill="currentColor"/>'
+    : '<path d="M4 2l9 6-9 6V2z" fill="currentColor"/>';
+
+  $('btn-shuffle').classList.toggle('on', A.shuffle !== 'off');
+  $('badge-smart').style.display = A.shuffle === 'smart' ? 'block' : 'none';
+
+  $('btn-repeat').classList.toggle('on', A.repeat !== 'off');
+  $('badge-one').style.display = A.repeat === 'one' ? 'block' : 'none';
+
+  $('btn-pin').classList.toggle('on', pinned);
+  $('pin-svg').setAttribute('fill', pinned ? 'currentColor' : 'transparent');
+
+  $('vol-fill').style.width = (A.vol * 100) + '%';
+  $('vol-svg').innerHTML = A.vol <= 0.01
+    ? '<path d="M1 6h3l4-4v12l-4-4H1V6zm10-1l4 6m0-6l-4 6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>'
+    : '<path d="M1 6h3l4-4v12l-4-4H1V6zm10-1c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>';
+
+  document.querySelectorAll('[data-app]').forEach(b => {
+    const id = b.dataset.app;
+    b.classList.toggle('dim', !apps[id].open);
+    b.classList.toggle('cur', id === active);
+  });
+
+  $('drop-path').setAttribute('fill', mode === 0 ? 'transparent' : (mode === 1 ? 'rgba(255,255,255,0.45)' : '#82c8ff'));
+
+  // Sync external toolbar
+  document.querySelectorAll('#tb-mode button').forEach(b => b.classList.toggle('active', +b.dataset.m === mode));
+  document.querySelectorAll('#tb-edge button').forEach(b => b.classList.toggle('active', b.dataset.e === edge));
+  $('tb-pin').textContent = pinned ? 'Pin: On' : 'Pin: Off';
+  $('tb-pin').classList.toggle('active', pinned);
+
+  if (!dragging) positionWidget();
+}
+
+// Hover open/close
+widget.addEventListener('mouseenter', () => {
+  clearTimeout(closeTimer);
+  if (!hovering && !dragging) openTimer = setTimeout(() => { hovering = true; render(); }, 70);
+});
+widget.addEventListener('mouseleave', () => {
+  clearTimeout(openTimer);
+  if (hovering && !pinned && !dragging) closeTimer = setTimeout(() => { hovering = false; render(); }, 300);
+});
+
+// Unlocked Drag to Any Edge
+function bindDrag(el) {
+  let sx, sy, sl, st;
+  el.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    dragging = true;
+    el.setPointerCapture(e.pointerId);
+    sx = e.clientX; sy = e.clientY;
+    sl = parseFloat(widget.style.left) || 0;
+    st = parseFloat(widget.style.top) || 0;
+    widget.classList.add('dragging');
+  });
+  el.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    widget.style.left = (sl + e.clientX - sx) + 'px';
+    widget.style.top  = (st + e.clientY - sy) + 'px';
+  });
+  el.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    widget.classList.remove('dragging');
+    const sw = screen.clientWidth, sh = screen.clientHeight;
+    const w = widget.offsetWidth, h = widget.offsetHeight;
+    const l = parseFloat(widget.style.left) || 0;
+    const t = parseFloat(widget.style.top) || 0;
+    const cx = l + w / 2, cy = t + h / 2;
+    const d = { top: cy, bottom: sh - cy, left: cx, right: sw - cx };
+    edge = Object.entries(d).sort((a,b) => a[1] - b[1])[0][0];
+    if (edge === 'top' || edge === 'bottom') edgeRatio = Math.max(0, Math.min(1, l / Math.max(1, sw - w)));
+    else edgeRatio = Math.max(0, Math.min(1, t / Math.max(1, sh - h)));
+    render();
+  });
+}
+bindDrag($('idle-view'));
+bindDrag($('drag-hdr'));
+bindDrag($('drag-foot'));
+
+// Buttons
+$('btn-pin').onclick = () => { pinned = !pinned; render(); };
+$('btn-theme').onclick = () => { mode = (mode + 1) % 3; render(); };
+$('btn-cycle').onclick = () => {
+  const openIds = Object.keys(apps).filter(k => apps[k].open);
+  active = openIds[(openIds.indexOf(active) + 1) % openIds.length];
+  render();
+};
+$('btn-play').onclick = () => { apps[active].playing = !apps[active].playing; render(); };
+$('btn-next').onclick = () => { apps[active].idx = (apps[active].idx + 1) % TRACKS[active].length; apps[active].pos = 0; render(); };
+$('btn-prev').onclick = () => { apps[active].idx = (apps[active].idx + 1) % TRACKS[active].length; apps[active].pos = 0; render(); };
+
+$('btn-shuffle').onclick = () => {
+  const A = apps[active];
+  if (active === 'spotify') A.shuffle = A.shuffle === 'off' ? 'on' : (A.shuffle === 'on' ? 'smart' : 'off');
+  else A.shuffle = A.shuffle === 'off' ? 'on' : 'off';
+  render();
+};
+$('btn-repeat').onclick = () => {
+  const A = apps[active];
+  A.repeat = A.repeat === 'off' ? 'all' : (A.repeat === 'all' ? 'one' : 'off');
+  render();
+};
+$('btn-mute').onclick = () => {
+  const A = apps[active];
+  if (A.vol > 0.01) { A.preVol = A.vol; A.vol = 0; }
+  else A.vol = A.preVol > 0.05 ? A.preVol : 0.7;
+  render();
+};
+$('vol-row').addEventListener('wheel', e => {
+  e.preventDefault();
+  apps[active].vol = Math.max(0, Math.min(1, apps[active].vol + (e.deltaY < 0 ? 0.05 : -0.05)));
+  render();
+});
+
+function bindBar(el, onSet) {
+  const calc = e => {
+    const r = el.getBoundingClientRect();
+    onSet(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+  };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); calc(e); el.onpointermove = calc; });
+  el.addEventListener('pointerup', () => { el.onpointermove = null; });
+}
+bindBar($('seek-hit'), r => { apps[active].pos = r * TRACKS[active][apps[active].idx].dur; render(); });
+bindBar($('vol-hit'),  r => { apps[active].vol = r; render(); });
+
+// Toolbar bindings
+document.querySelectorAll('#tb-mode button').forEach(b => b.onclick = () => { mode = +b.dataset.m; render(); });
+document.querySelectorAll('#tb-edge button').forEach(b => b.onclick = () => { edge = b.dataset.e; edgeRatio = 0.5; render(); });
+$('tb-pin').onclick = () => { pinned = !pinned; render(); };
+$('tb-reset-apple').onclick = () => { apps.apple.open = false; apps.apple.playing = false; if (active === 'apple') active = 'ytmusic'; render(); };
+
+setInterval(() => {
+  Object.keys(apps).forEach(k => {
+    if (apps[k].open && apps[k].playing) {
+      const d = TRACKS[k][apps[k].idx].dur;
+      apps[k].pos = (apps[k].pos + 1) % (d + 1);
+    }
+  });
+  render();
+}, 1000);
+
+render();
+</script>
+</body>
+</html>

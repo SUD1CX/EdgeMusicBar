@@ -1,0 +1,298 @@
+<Window x:Class="EdgeMusicBar.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="Transparent"
+        Width="114" Height="16"
+        MouseEnter="Window_MouseEnter"
+        MouseLeave="Window_MouseLeave">
+
+    <Window.Resources>
+        <Style x:Key="IconBtn" TargetType="Button">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="15">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#26FFFFFF"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#38FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PlayBtn" TargetType="Button">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="21">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="WindowClipGrid" ClipToBounds="True">
+        <Border x:Name="RootBorder"
+                CornerRadius="8"
+                BorderThickness="1"
+                BorderBrush="#40FFFFFF"
+                Background="#F20A0A0C"
+                ClipToBounds="True">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="SlideTransform"/>
+            </Border.RenderTransform>
+
+            <Grid>
+                <!-- COLLAPSED IDLE HANDLE -->
+                <Grid x:Name="IdleView"
+                      Background="Transparent"
+                      Cursor="Hand"
+                      MouseLeftButtonDown="DragHandle_MouseDown"
+                      MouseMove="DragHandle_MouseMove"
+                      MouseLeftButtonUp="DragHandle_MouseUp">
+                    <Border x:Name="IdlePill"
+                            Width="48" Height="4"
+                            CornerRadius="2"
+                            Background="#C8FFFFFF"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- EXPANDED CARD -->
+                <Grid x:Name="ExpandedView" Visibility="Collapsed" Margin="14,12,14,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Row 0: App Icon + Scrolling Title/Artist + Cycle '>' + Pin -->
+                    <Grid Grid.Row="0" Background="Transparent"
+                          MouseLeftButtonDown="DragHandle_MouseDown"
+                          MouseMove="DragHandle_MouseMove"
+                          MouseLeftButtonUp="DragHandle_MouseUp">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="26"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Viewbox Width="18" Height="18" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0">
+                            <Path x:Name="HeaderAppIcon" Fill="#1DB954"/>
+                        </Viewbox>
+
+                        <StackPanel Grid.Column="1" Margin="2,0,6,0">
+                            <Canvas x:Name="TitleClip" Height="20" ClipToBounds="True">
+                                <TextBlock x:Name="TitleText"
+                                           Text="No Music Open"
+                                           Foreground="#FFFFFFFF"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"/>
+                            </Canvas>
+                            <TextBlock x:Name="ArtistText"
+                                       Text="Open Spotify, YT Music or Apple"
+                                       Foreground="#A6FFFFFF"
+                                       FontSize="12"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="2" x:Name="CycleBtn" Style="{StaticResource IconBtn}"
+                                Width="26" Height="26" Margin="0,0,4,0"
+                                ToolTip="Next open PWA" Click="CycleBtn_Click">
+                            <Path Data="M 1,1 L 6,5.5 L 1,10" Stroke="#FFFFFF" StrokeThickness="1.7"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Button>
+
+                        <Button Grid.Column="3" x:Name="PinBtn" Style="{StaticResource IconBtn}"
+                                Width="26" Height="26"
+                                ToolTip="Pin open" Click="PinBtn_Click">
+                            <Path x:Name="PinPath"
+                                  Data="M 6,1 L 10,1 L 10,5 L 12,7 L 12,8.5 L 8.5,8.5 L 8.5,13 L 7.5,13 L 7.5,8.5 L 4,8.5 L 4,7 L 6,5 Z"
+                                  Stroke="#FFFFFF" StrokeThickness="1.2" Fill="Transparent"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Row 1: Progress / Seek Bar -->
+                    <Grid Grid.Row="1" x:Name="SeekHit" Height="16" Margin="0,6,0,0" Background="Transparent" Cursor="Hand"
+                          MouseLeftButtonDown="SeekHit_MouseDown"
+                          MouseMove="SeekHit_MouseMove"
+                          MouseLeftButtonUp="SeekHit_MouseUp">
+                        <Border Height="4" CornerRadius="2" Background="#33FFFFFF" VerticalAlignment="Center">
+                            <Border x:Name="SeekFill" HorizontalAlignment="Left" Width="0" CornerRadius="2" Background="#1DB954"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- Row 2: Timestamps -->
+                    <Grid Grid.Row="2" Margin="0,0,0,4">
+                        <TextBlock x:Name="TimeCur" Text="0:00" Foreground="#A6FFFFFF" FontSize="11" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="TimeDur" Text="0:00" Foreground="#A6FFFFFF" FontSize="11" HorizontalAlignment="Right"/>
+                    </Grid>
+
+                    <!-- Row 3: Shuffle (Off / On / Smart ✦) | Prev | Play/Pause | Next | Repeat (Off / All / 1) -->
+                    <Grid Grid.Row="3" Margin="0,2,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0" x:Name="ShuffleBtn" Style="{StaticResource IconBtn}" ToolTip="Shuffle" Click="ShuffleBtn_Click">
+                            <Grid Width="18" Height="16">
+                                <Path x:Name="ShufflePath" Data="M1,4 H5 L11,12 H15 M13,10 L15,12 L13,14 M1,12 H5 L7,9.5 M9,6.5 L11,4 H15 M13,2 L15,4 L13,6"
+                                      Stroke="#FFFFFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <TextBlock x:Name="ShuffleSmartBadge"
+                                           Text="✦"
+                                           FontSize="7.5"
+                                           FontWeight="Bold"
+                                           Foreground="#1DB954"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Top"
+                                           Margin="0,-2,-2,0"
+                                           Visibility="Collapsed"/>
+                            </Grid>
+                        </Button>
+
+                        <Button Grid.Column="1" Style="{StaticResource IconBtn}" ToolTip="Previous" Click="PrevBtn_Click">
+                            <Path Data="M2,3 V13 M13,3 L5,8 L13,13 Z" Fill="#FFFFFF" Stroke="#FFFFFF" StrokeThickness="1.3" StrokeLineJoin="Round"/>
+                        </Button>
+
+                        <Button Grid.Column="2" x:Name="PlayPauseBtn" Style="{StaticResource PlayBtn}" Background="#FFFFFF" BorderBrush="#FFFFFF"
+                                Margin="6,0" ToolTip="Play / Pause" Click="PlayPauseBtn_Click">
+                            <Path x:Name="PlayPausePath" Data="M 4,2 L 13,8 L 4,14 Z" Fill="#0A0A0C"/>
+                        </Button>
+
+                        <Button Grid.Column="3" Style="{StaticResource IconBtn}" ToolTip="Next" Click="NextBtn_Click">
+                            <Path Data="M14,3 V13 M3,3 L11,8 L3,13 Z" Fill="#FFFFFF" Stroke="#FFFFFF" StrokeThickness="1.3" StrokeLineJoin="Round"/>
+                        </Button>
+
+                        <Button Grid.Column="4" x:Name="RepeatBtn" Style="{StaticResource IconBtn}" ToolTip="Repeat" Click="RepeatBtn_Click">
+                            <Grid Width="18" Height="16">
+                                <Path x:Name="RepeatPath"
+                                      Data="M2,6 A4,4 0 0 1 6,2 H14 M12,0 L14,2 L12,4 M16,10 A4,4 0 0 1 12,14 H4 M6,12 L4,14 L6,16"
+                                      Stroke="#FFFFFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <TextBlock x:Name="RepeatOneBadge"
+                                           Text="1"
+                                           FontSize="8.5"
+                                           FontWeight="Bold"
+                                           Foreground="#1DB954"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Margin="0,-0.5,0,0"
+                                           Visibility="Collapsed"/>
+                            </Grid>
+                        </Button>
+                    </Grid>
+
+                    <!-- Row 4: Per-PWA Volume Slider -->
+                    <Grid Grid.Row="4" Margin="0,2,0,4" MouseWheel="VolumeArea_MouseWheel">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="26"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button Width="24" Height="24" Style="{StaticResource IconBtn}" ToolTip="Mute / Unmute" Click="MuteBtn_Click">
+                            <Path x:Name="VolIconPath" Data="M1,6 H4 L8,2 V14 L4,10 H1 Z M11,5 C12.5,6.5 12.5,9.5 11,11"
+                                  Stroke="#FFFFFF" StrokeThickness="1.4" Fill="Transparent" StrokeLineJoin="Round"/>
+                        </Button>
+
+                        <Grid Grid.Column="1" x:Name="VolHit" Height="18" Background="Transparent" Cursor="Hand"
+                              MouseLeftButtonDown="VolHit_MouseDown"
+                              MouseMove="VolHit_MouseMove"
+                              MouseLeftButtonUp="VolHit_MouseUp">
+                            <Border Height="4" CornerRadius="2" Background="#33FFFFFF" VerticalAlignment="Center">
+                                <Border x:Name="VolFill" HorizontalAlignment="Left" Width="120" CornerRadius="2" Background="#1DB954"/>
+                            </Border>
+                        </Grid>
+                    </Grid>
+
+                    <!-- Row 5: PWA Switch / Launch Icons + Theme Cycle Droplet -->
+                    <Grid Grid.Row="5" Margin="0,2,0,2">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <Button x:Name="AppSpotifyBtn" Style="{StaticResource IconBtn}" Margin="0,0,6,0"
+                                    ToolTip="Spotify (Click: switch/launch | Double-click: focus)"
+                                    Click="AppBtn_Click" MouseDoubleClick="AppBtn_DoubleClick" Tag="spotify">
+                                <Viewbox Width="16" Height="16">
+                                    <Path x:Name="AppSpotifyPath" Fill="#FFFFFF"/>
+                                </Viewbox>
+                            </Button>
+                            <Button x:Name="AppYtBtn" Style="{StaticResource IconBtn}" Margin="0,0,6,0"
+                                    ToolTip="YouTube Music (Click: switch/launch | Double-click: focus)"
+                                    Click="AppBtn_Click" MouseDoubleClick="AppBtn_DoubleClick" Tag="ytmusic">
+                                <Viewbox Width="16" Height="16">
+                                    <Path x:Name="AppYtPath" Fill="#FFFFFF"/>
+                                </Viewbox>
+                            </Button>
+                            <Button x:Name="AppAppleBtn" Style="{StaticResource IconBtn}"
+                                    ToolTip="Apple Music (Click: switch/launch | Double-click: focus)"
+                                    Click="AppBtn_Click" MouseDoubleClick="AppBtn_DoubleClick" Tag="apple">
+                                <Viewbox Width="16" Height="16">
+                                    <Path x:Name="AppApplePath" Fill="#FFFFFF"/>
+                                </Viewbox>
+                            </Button>
+                        </StackPanel>
+
+                        <Button x:Name="ThemeBtn" Style="{StaticResource IconBtn}" HorizontalAlignment="Right"
+                                ToolTip="Theme: Dark / Glass 0% / Glass 100%" Click="ThemeBtn_Click">
+                            <Path x:Name="ThemePath" Data="M8,1 C8,1 3,7 3,10.5 A5,5 0 0 0 13,10.5 C13,7 8,1 8,1 Z"
+                                  Stroke="#FFFFFF" StrokeThickness="1.5" Fill="Transparent"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Row 6: Single Drag / Collapse Handle -->
+                    <Grid Grid.Row="6" Background="Transparent" Cursor="SizeAll"
+                          MouseLeftButtonDown="DragHandle_MouseDown"
+                          MouseMove="DragHandle_MouseMove"
+                          MouseLeftButtonUp="DragHandle_MouseUp">
+                        <Border x:Name="ExpandedHandleBar"
+                                Width="52" Height="4" CornerRadius="2"
+                                Background="#CCFFFFFF"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom"
+                                Margin="0,4,0,0"/>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
